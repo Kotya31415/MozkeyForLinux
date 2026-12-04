@@ -6,6 +6,13 @@ name: Build Mozkey for Linux
 #
 # The binary build mirrors upstream's own Linux CI
 # (koyasi777/mozkey:.github/workflows/linux.yaml).
+#
+# Triggers:
+#   - push to main: build + package only (CI check, nothing published)
+#   - workflow_dispatch: build + package, publish when requested
+#   - weekly schedule: check koyasi777/mozkey for a new release; if one
+#     exists, build + package + publish automatically. No new release,
+#     no build.
 
 on:
   workflow_dispatch:
@@ -25,6 +32,9 @@ on:
         default: false
   push:
     branches: [main]
+  schedule:
+    # Mondays 18:00 UTC (Tuesdays 03:00 JST).
+    - cron: "0 18 * * 1"
 
 permissions:
   contents: read
@@ -33,12 +43,50 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  MOZKEY_REF: ${{ inputs.mozkey_ref || 'v1.2.0' }}
-  MOZKEY_VERSION: ${{ inputs.mozkey_version || '1.2.0' }}
-
 jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+      version: ${{ steps.resolve.outputs.version }}
+      publish: ${{ steps.resolve.outputs.publish }}
+      should_build: ${{ steps.resolve.outputs.should_build }}
+    steps:
+      - name: Resolve what to build
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ inputs.mozkey_ref }}
+          INPUT_VERSION: ${{ inputs.mozkey_version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            # Latest upstream release, e.g. v1.3.0
+            UPSTREAM_TAG="$(gh api repos/koyasi777/mozkey/releases/latest --jq .tag_name)"
+            # Our latest published release, e.g. linux-v1.2.0 (may not exist)
+            OWN_TAG="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || echo none)"
+            echo "upstream: $UPSTREAM_TAG / ours: $OWN_TAG"
+            if [ "$OWN_TAG" = "linux-${UPSTREAM_TAG}" ]; then
+              echo "Already up to date; nothing to do."
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "ref=${UPSTREAM_TAG}" >> "$GITHUB_OUTPUT"
+            echo "version=${UPSTREAM_TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${INPUT_REF:-v1.2.0}" >> "$GITHUB_OUTPUT"
+            echo "version=${INPUT_VERSION:-1.2.0}" >> "$GITHUB_OUTPUT"
+            echo "publish=${INPUT_PUBLISH:-false}" >> "$GITHUB_OUTPUT"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: resolve
+    if: ${{ needs.resolve.outputs.should_build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -46,7 +94,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: koyasi777/mozkey
-          ref: ${{ env.MOZKEY_REF }}
+          ref: ${{ needs.resolve.outputs.ref }}
           submodules: false
           persist-credentials: false
 
@@ -75,11 +123,13 @@ jobs:
           if-no-files-found: error
 
   package-rpm:
-    needs: build
+    needs: [resolve, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
       image: fedora:42
+    env:
+      MOZKEY_VERSION: ${{ needs.resolve.outputs.version }}
     steps:
       - name: Install packaging tools
         run: dnf install -y rpm-build unzip git
@@ -104,9 +154,11 @@ jobs:
           if-no-files-found: error
 
   package-deb:
-    needs: build
+    needs: [resolve, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      MOZKEY_VERSION: ${{ needs.resolve.outputs.version }}
     steps:
       - name: Checkout this repository
         uses: actions/checkout@v6
@@ -128,12 +180,15 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: ${{ inputs.publish }}
-    needs: [package-rpm, package-deb]
+    if: ${{ needs.resolve.outputs.publish == 'true' }}
+    needs: [resolve, package-rpm, package-deb]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      MOZKEY_VERSION: ${{ needs.resolve.outputs.version }}
+      MOZKEY_REF: ${{ needs.resolve.outputs.ref }}
     steps:
       - name: Checkout this repository
         uses: actions/checkout@v6
