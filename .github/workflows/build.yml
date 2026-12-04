@@ -174,7 +174,7 @@ jobs:
           dpkg-scanpackages pool /dev/null > Packages
           gzip -kf Packages
           apt-ftparchive \
-            -o APT::FTPArchive::Release::Origin="MozkeyOnLinux" \
+            -o APT::FTPArchive::Release::Origin="MozkeyForLinux" \
             -o APT::FTPArchive::Release::Label="Mozkey for Linux" \
             -o APT::FTPArchive::Release::Suite="stable" \
             -o APT::FTPArchive::Release::Codename="stable" \

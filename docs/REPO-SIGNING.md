@@ -12,7 +12,7 @@ This is a starting point, not the end state. To enable signing:
 1. Generate a dedicated repository key (do not reuse a personal key):
 
    ```sh
-   gpg --quick-generate-key "MozkeyOnLinux repo <mozkey-repo@example.invalid>" ed25519 sign never
+   gpg --quick-generate-key "MozkeyForLinux repo <mozkey-repo@example.invalid>" ed25519 sign never
    gpg --armor --export-secret-keys > repo-private.asc
    ```
 

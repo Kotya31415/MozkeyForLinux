@@ -1,4 +1,4 @@
-# MozkeyOnLinux
+# MozkeyForLinux
 
 [koyasi777/mozkey](https://github.com/koyasi777/mozkey)（Mozc フォークの日本語入力「Mozkey」）を **Linux 向けにビルドし、dnf / apt でインストールできる形で配布する**ための非公式プロジェクトです。
 
@@ -13,7 +13,7 @@ Mozkey 本家は Windows / macOS 向けのインストーラーしか配布し�
 ### Fedora (dnf)
 
 ```sh
-sudo dnf config-manager addrepo --from-repofile=https://kotya31415.github.io/MozkeyOnLinux/mozkey.repo
+sudo dnf config-manager addrepo --from-repofile=https://kotya31415.github.io/MozkeyForLinux/mozkey.repo
 sudo dnf install ibus-mozkey
 ```
 
@@ -22,7 +22,7 @@ sudo dnf install ibus-mozkey
 現行の apt リポジトリは未署名（v0.1）のため `trusted=yes` が必要です。署名対応は [docs/REPO-SIGNING.md](docs/REPO-SIGNING.md) を参照してください。
 
 ```sh
-echo 'deb [trusted=yes] https://kotya31415.github.io/MozkeyOnLinux/apt ./' \
+echo 'deb [trusted=yes] https://kotya31415.github.io/MozkeyForLinux/apt ./' \
   | sudo tee /etc/apt/sources.list.d/mozkey.list
 sudo apt update
 sudo apt install ibus-mozkey
@@ -31,9 +31,9 @@ sudo apt install ibus-mozkey
 署名鍵を設定済みの環境では、代わりにこちらを使います：
 
 ```sh
-curl -fsSL https://kotya31415.github.io/MozkeyOnLinux/mozkey-archive-keyring.gpg \
+curl -fsSL https://kotya31415.github.io/MozkeyForLinux/mozkey-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/mozkey.gpg > /dev/null
-echo 'deb [signed-by=/usr/share/keyrings/mozkey.gpg] https://kotya31415.github.io/MozkeyOnLinux/apt ./' \
+echo 'deb [signed-by=/usr/share/keyrings/mozkey.gpg] https://kotya31415.github.io/MozkeyForLinux/apt ./' \
   | sudo tee /etc/apt/sources.list.d/mozkey.list
 sudo apt update
 sudo apt install ibus-mozkey
@@ -80,9 +80,9 @@ GitHub Actions（`.github/workflows/build.yml`）が upstream の Linux CI と�
 
 ## English
 
-**MozkeyOnLinux** builds [koyasi777/mozkey](https://github.com/koyasi777/mozkey) (a Mozc fork) for Linux and distributes it as packages you can install with **dnf / apt**. Upstream ships installers only for Windows and macOS, but its source tree already contains the Linux IBus implementation and Linux CI; this project packages that build output as RPM/DEB and serves a package repository from GitHub Pages.
+**MozkeyForLinux** builds [koyasi777/mozkey](https://github.com/koyasi777/mozkey) (a Mozc fork) for Linux and distributes it as packages you can install with **dnf / apt**. Upstream ships installers only for Windows and macOS, but its source tree already contains the Linux IBus implementation and Linux CI; this project packages that build output as RPM/DEB and serves a package repository from GitHub Pages.
 
-- Fedora: add `https://kotya31415.github.io/MozkeyOnLinux/mozkey.repo` via `dnf config-manager addrepo`, then `sudo dnf install ibus-mozkey`.
-- Ubuntu/Debian: add the apt repository under `https://kotya31415.github.io/MozkeyOnLinux/apt` (see the Japanese section above; v0.1 is unsigned, `trusted=yes` required), then `sudo apt install ibus-mozkey`.
+- Fedora: add `https://kotya31415.github.io/MozkeyForLinux/mozkey.repo` via `dnf config-manager addrepo`, then `sudo dnf install ibus-mozkey`.
+- Ubuntu/Debian: add the apt repository under `https://kotya31415.github.io/MozkeyForLinux/apt` (see the Japanese section above; v0.1 is unsigned, `trusted=yes` required), then `sudo apt install ibus-mozkey`.
 
 Scope: IBus only, x86_64/amd64 only, and the Zenz runtime is not yet included in the Linux package. Install paths are Mozkey-specific, so the package coexists with `ibus-mozc`. This is an unofficial project, not affiliated with koyasi777/mozkey or Google.

@@ -1,6 +1,6 @@
 [mozkey]
 name=Mozkey for Linux
-baseurl=https://kotya31415.github.io/MozkeyOnLinux/rpm
+baseurl=https://kotya31415.github.io/MozkeyForLinux/rpm
 enabled=1
 # Packages and repository metadata are not GPG-signed yet (v0.1).
 # See docs/REPO-SIGNING.md for the signing plan.
