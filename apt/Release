@@ -1,0 +1,23 @@
+Architectures: amd64
+Codename: stable
+Components: .
+Date: Fri, 04 Dec 2026 13:04:00 +0000
+Label: Mozkey for Linux
+Origin: MozkeyForLinux
+Suite: stable
+MD5Sum:
+ aeb51f64d8096dba274eb2bd6fe167ac             1004 Packages
+ 431915c38652721c941de46ea8efdf70              647 Packages.gz
+ 3809a2cbbffc23fd2c0def551d7d477e              151 Release
+SHA1:
+ 863da941805ca10bb6388f19b2ac02dcec661c90             1004 Packages
+ 985d714e030244da4dc310a96611a4b2500ebbbf              647 Packages.gz
+ 1477552fb0f7a6416cfa70417e094b8857e4b454              151 Release
+SHA256:
+ 3b8ac5f57a7b354b5c077edd5b4b048edc1ee749392882612fb92f2bddeadbe7             1004 Packages
+ 3995968eada01989d907090e89a2b95bf2be5482f608970be1cb35ba08736665              647 Packages.gz
+ 5f9bb4c6f02526e6ccd4a9755f0d783bfd2b617adbf2c271e5d34ed615c43ed3              151 Release
+SHA512:
+ 5f43f61b93b4a34c4875b10b5b66dc9ef1311a115a80d074cb3c58afbbcd4c76951aec7ed11c0836bf291222d01fde1c67439f1e206cd94ad08d37e7cd1403e9             1004 Packages
+ eb0c70a859d669cda8c74e6c36b50d7bf1d2e965cd72bc5f34d991f2aabb70298696b6241e74e4c3cf9ffd51f8ddcef0ef3915143815ab264a625f717ac7bc3e              647 Packages.gz
+ 07cb86836f3c65fa8774203685975faa67388d8c26712edf7007eee1aa8f4739fe2bf5ec87771b35a329fa9e3aa99aa094c0c6c5e1f31155db28dd44d746295f              151 Release
