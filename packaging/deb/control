@@ -1,0 +1,16 @@
+Package: ibus-mozkey
+Version: 1.2.0-1
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Kotaro Hiramatsu <https://github.com/Kotya31415>
+Depends: ibus (>= 1.5), libglib2.0-0t64 | libglib2.0-0, libqt6gui6t64 | libqt6gui6 (>= 6.4), libqt6widgets6t64 | libqt6widgets6 (>= 6.4)
+Homepage: https://github.com/koyasi777/mozkey
+Description: Mozkey Japanese input method for IBus (Mozc fork)
+ Mozkey is a fork of Mozc (Google Japanese Input) with delayed live
+ conversion, local Zenz correction, appearance customisation and improved
+ learning logic. This package provides the IBus engine built from the
+ Mozkey source tree for Linux. All install paths are Mozkey-specific, so
+ it coexists with ibus-mozc.
+ .
+ Note: the Zenz runtime is not yet included in the Linux package.

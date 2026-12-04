@@ -1,0 +1,206 @@
+name: Build Mozkey for Linux
+
+# Builds koyasi777/mozkey for Linux (IBus), packages it as .rpm and .deb,
+# and optionally publishes a GitHub Release plus a dnf/apt repository on
+# GitHub Pages.
+#
+# The binary build mirrors upstream's own Linux CI
+# (koyasi777/mozkey:.github/workflows/linux.yaml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mozkey_ref:
+        description: "Mozkey ref to build (tag/branch/commit)"
+        required: true
+        default: "v1.2.0"
+      mozkey_version:
+        description: "Package version (must match the ref)"
+        required: true
+        default: "1.2.0"
+      publish:
+        description: "Publish Release + dnf/apt repository"
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOZKEY_REF: ${{ inputs.mozkey_ref || 'v1.2.0' }}
+  MOZKEY_VERSION: ${{ inputs.mozkey_version || '1.2.0' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Mozkey
+        uses: actions/checkout@v6
+        with:
+          repository: koyasi777/mozkey
+          ref: ${{ env.MOZKEY_REF }}
+          submodules: false
+          persist-credentials: false
+
+      - name: Prepare daily dictionary
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+        run: ./tools/dictionary/prepare_daily_dictionary.ps1
+
+      - name: Setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libibus-1.0-dev qt6-base-dev
+          echo "ANDROID_NDK_HOME=" >> "$GITHUB_ENV"
+
+      - name: Bazel build
+        working-directory: ./src
+        run: bazelisk build package --config release_build
+
+      - name: Upload mozc.zip
+        uses: actions/upload-artifact@v6
+        with:
+          name: mozc-zip
+          path: src/bazel-bin/unix/mozc.zip
+          if-no-files-found: error
+
+  package-rpm:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: fedora:42
+    steps:
+      - name: Install packaging tools
+        run: dnf install -y rpm-build unzip git
+
+      - name: Checkout this repository
+        uses: actions/checkout@v6
+
+      - name: Download mozc.zip
+        uses: actions/download-artifact@v6
+        with:
+          name: mozc-zip
+          path: dist
+
+      - name: Build RPM
+        run: ./scripts/build-rpm.sh dist/mozc.zip dist "${MOZKEY_VERSION}"
+
+      - name: Upload RPM
+        uses: actions/upload-artifact@v6
+        with:
+          name: rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  package-deb:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v6
+
+      - name: Download mozc.zip
+        uses: actions/download-artifact@v6
+        with:
+          name: mozc-zip
+          path: dist
+
+      - name: Build DEB
+        run: ./packaging/deb/build-deb.sh dist/mozc.zip dist "${MOZKEY_VERSION}-1"
+
+      - name: Upload DEB
+        uses: actions/upload-artifact@v6
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: [package-rpm, package-deb]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v6
+
+      - name: Download RPM
+        uses: actions/download-artifact@v6
+        with:
+          name: rpm
+          path: dist
+
+      - name: Download DEB
+        uses: actions/download-artifact@v6
+        with:
+          name: deb
+          path: dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="linux-v${MOZKEY_VERSION}"
+          gh release create "$TAG" dist/*.rpm dist/*.deb \
+            --title "Mozkey ${MOZKEY_VERSION} for Linux" \
+            --notes "Mozkey ${MOZKEY_VERSION} (koyasi777/mozkey @ ${MOZKEY_REF}) packaged for Linux (IBus). See the README for dnf/apt installation." \
+            || gh release upload "$TAG" dist/*.rpm dist/*.deb --clobber
+
+      - name: Assemble dnf/apt repository site
+        env:
+          REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y createrepo-c dpkg-dev apt-utils gnupg
+          mkdir -p site/rpm site/apt/pool
+          cp dist/*.rpm site/rpm/
+          createrepo_c site/rpm
+          cp dist/*.deb site/apt/pool/
+          cd site/apt
+          dpkg-scanpackages pool /dev/null > Packages
+          gzip -kf Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="MozkeyOnLinux" \
+            -o APT::FTPArchive::Release::Label="Mozkey for Linux" \
+            -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Codename="stable" \
+            -o APT::FTPArchive::Release::Architectures="amd64" \
+            -o APT::FTPArchive::Release::Components="." \
+            release . > Release
+          cd ../..
+          # Optional: sign the apt repository when a key is configured
+          # (see docs/REPO-SIGNING.md). Without a key the repository is
+          # published unsigned and the .list file must use trusted=yes.
+          if [ -n "$REPO_GPG_PRIVATE_KEY" ]; then
+            echo "$REPO_GPG_PRIVATE_KEY" | gpg --batch --import
+            KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')"
+            gpg --batch --yes --pinentry-mode loopback \
+              --digest-algo SHA256 -abs -u "$KEYID" \
+              -o site/apt/Release.gpg site/apt/Release
+            gpg --batch --yes --pinentry-mode loopback \
+              --digest-algo SHA256 --clearsign -u "$KEYID" \
+              -o site/apt/InRelease site/apt/Release
+            gpg --export "$KEYID" > site/mozkey-archive-keyring.gpg
+          fi
+          cp repo/mozkey.repo site/mozkey.repo
+
+      - name: Deploy repository to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ github.token }}
+          publish_dir: ./site
+          publish_branch: gh-pages
