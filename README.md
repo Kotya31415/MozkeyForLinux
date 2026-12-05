@@ -68,19 +68,7 @@ yay -S ibus-mozkey-bin   # または paru など任意の AUR ヘルパー
 ## 更新の仕組み
 
 - **利用者側**：リポジトリを一度追加すれば、新しい版は通常の `dnf upgrade` / `apt upgrade` で入ります。
-- **配布側（自動）**：毎週月曜 18:00 UTC（火曜 03:00 JST）にワークフローが `koyasi777/mozkey` の最新リリースを確認し、新しいリリースがあれば自動でビルド＋公開（Release とリポジトリの差し替え）まで行います。新しいリリースがなければ何もしません。
-- **配布側（手動）**：任意の ref を今すぐ公開したい場合は、Actions からバージョンを指定して `publish=true` で実行してください。
-- Pages リポジトリに載るのは最新版のみです。過去の版は GitHub Releases に残ります。
-
-## ビルドの仕組み
-
-GitHub Actions（`.github/workflows/build.yml`）が upstream の Linux CI と同じ手順でビルドします：
-
-1. `koyasi777/mozkey` を指定 ref（既定 `v1.2.0`）でチェックアウトし、`patches/` のパッチを適用
-2. PowerShell で日次辞書を生成（`tools/dictionary/prepare_daily_dictionary.ps1`）
-3. `bazelisk build package --config release_build` → `mozc.zip`
-4. Fedora コンテナで RPM 化（`packaging/rpm/ibus-mozkey.spec`）、Ubuntu で DEB 化（`packaging/deb/build-deb.sh`）
-5. publish 指定時：GitHub Release を作成し、dnf リポジトリ（createrepo_c）と apt リポジトリを GitHub Pages（`gh-pages` ブランチ）へ公開
+- **配布側（自動）**：毎週月曜 18:00 UTC（火曜 03:00 JST）にワークフローが `koyasi777/mozkey` の最新リリースを確認し、新しいリリースがあれば自動でビルド＋公開（Release とリポジトリの差し替え）まで行います。
 
 ### ローカルビルド
 
