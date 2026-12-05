@@ -14,7 +14,7 @@
 
 Name:           ibus-mozkey
 Version:        %{mozkey_version}
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        Mozkey Japanese input method for IBus (Mozc fork)
 License:        BSD-3-Clause AND Apache-2.0 AND LGPL-2.1-or-later
 URL:            https://github.com/koyasi777/mozkey

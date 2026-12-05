@@ -98,6 +98,20 @@ jobs:
           submodules: false
           persist-credentials: false
 
+      - name: Checkout MozkeyForLinux (for patches)
+        uses: actions/checkout@v6
+        with:
+          path: mozkeyforlinux
+          persist-credentials: false
+
+      - name: Apply MozkeyForLinux patches
+        run: |
+          for p in mozkeyforlinux/patches/*.patch; do
+            [ -e "$p" ] || continue
+            echo "Applying $p"
+            git apply "$p"
+          done
+
       - name: Prepare daily dictionary
         shell: pwsh
         env:
@@ -170,7 +184,7 @@ jobs:
           path: dist
 
       - name: Build DEB
-        run: ./packaging/deb/build-deb.sh dist/mozc.zip dist "${MOZKEY_VERSION}-1"
+        run: ./packaging/deb/build-deb.sh dist/mozc.zip dist "${MOZKEY_VERSION}-3"
 
       - name: Upload DEB
         uses: actions/upload-artifact@v6

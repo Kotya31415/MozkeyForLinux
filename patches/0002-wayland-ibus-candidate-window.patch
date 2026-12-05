@@ -1,0 +1,42 @@
+diff --git a/src/unix/ibus/mozc_engine.cc b/src/unix/ibus/mozc_engine.cc
+index de85a77..6f384dc 100644
+--- a/src/unix/ibus/mozc_engine.cc
++++ b/src/unix/ibus/mozc_engine.cc
+@@ -700,18 +700,26 @@ bool CanUseMozcCandidateWindow(
+     return true;
+   }
+ 
+-  const std::vector<std::string> current_desktops = GetCurrentDesktops(env);
+-  if (current_desktops.empty()) {
+-    return false;
+-  }
+-  for (const std::string& compatible_desktop :
+-       ibus_config.GetMozcRendererCompatibleWaylandDesktopNames()) {
+-    if (std::find(current_desktops.begin(), current_desktops.end(),
+-                  compatible_desktop) != current_desktops.end()) {
+-      return true;
+-    }
++  // MozkeyForLinux: on Wayland, mozc_renderer draws its candidate window
++  // as an XWayland window positioned from the caret rectangle carried in
++  // the RendererCommand. Outside GNOME's IBus integration that rectangle
++  // is not delivered (observed on KDE Plasma: it stays at the origin and
++  // the candidate window is stuck at the top-left corner of the screen),
++  // and Wayland itself gives clients no way to place a window at the
++  // caret. The IBus candidate window, positioned by the compositor, is
++  // the only design that works reliably there, so on Wayland the
++  // renderer is used only on GNOME, where it is verified to work. The
++  // compatible_wayland_desktop_names config field therefore no longer
++  // has an effect. MOZC_IBUS_CANDIDATE_WINDOW=mozc remains available as
++  // an explicit override for debugging the renderer on other desktops.
++  if (env_candidate_window.has_value() &&
++      env_candidate_window.value() == "mozc") {
++    return true;
+   }
+-  return false;
++
++  const std::vector<std::string> current_desktops = GetCurrentDesktops(env);
++  return std::find(current_desktops.begin(), current_desktops.end(),
++                   "GNOME") != current_desktops.end();
+ }
+ 
+ }  // namespace ibus

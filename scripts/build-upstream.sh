@@ -25,6 +25,16 @@ git clone --depth 1 --branch "$MOZKEY_REF" \
   https://github.com/koyasi777/mozkey.git "$WORK_DIR/mozkey"
 cd "$WORK_DIR/mozkey"
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PATCH_DIR="$SCRIPT_DIR/../patches"
+if [ -d "$PATCH_DIR" ]; then
+  for p in "$PATCH_DIR"/*.patch; do
+    [ -e "$p" ] || continue
+    echo "[mozkey-linux] Applying patch: $(basename "$p")"
+    git apply "$p"
+  done
+fi
+
 echo "[mozkey-linux] Preparing daily dictionary (upstream CI step)"
 pwsh -NoProfile -Command './tools/dictionary/prepare_daily_dictionary.ps1'
 

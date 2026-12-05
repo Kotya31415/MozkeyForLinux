@@ -39,6 +39,14 @@ sudo apt update
 sudo apt install ibus-mozkey
 ```
 
+### Arch Linux (AUR)
+
+AUR パッケージ **`ibus-mozkey-bin`**（`packaging/aur/`）を用意しています。GitHub Releases の .deb（保守スクリプトなし、ファイルのみ）を再パッケージする -bin 方式です：
+
+```sh
+yay -S ibus-mozkey-bin   # または paru など任意の AUR ヘルパー
+```
+
 ### インストール後
 
 1. 一度ログアウトして再ログインします（IBus コンポーネントの認識のため）。
@@ -53,12 +61,22 @@ sudo apt install ibus-mozkey
 - 対応アーキテクチャは **x86_64 / amd64** のみです。
 - **Zenz ランタイムはまだ Linux パッケージに含まれていません。** upstream の Linux パッケージ（`mozc.zip`）に収録されるのは `mozc_server` / `mozc_tool` / `mozc_renderer` / IBus エンジン / アイコンのみで、Zenz 補正の Linux 動作は今後の課題です。変換エンジン本体とサーバ側の Mozkey 機能が対象です。
 - dnf / apt リポジトリは v0.1 では未署名です（[docs/REPO-SIGNING.md](docs/REPO-SIGNING.md)）。
+- **本プロジェクト独自パッチ**（`patches/`、ビルド時に upstream へ適用）：
+  - `0001` ライブ変換の読みを IBus 候補ウィンドウの補助テキストに表示します。浮動ルビウィンドウは Wayland では実現できない（ポップアップの配置はコンポジタ側の領分）ため、コンポジタがキャレット位置に置く候補ウィンドウ内に読みを出す方式です。表示は設定の「ルビウィンドウを表示」（既定 ON）に従います。見た目は IBus の候補ウィンドウの流儀になります。
+  - `0002` Wayland では候補ウィンドウに常に IBus のものを使います（GNOME のみ upstream で動作確認済みの renderer を維持）。renderer は GNOME 以外の Wayland 連携ではキャレット矩形が届かず、候補ウィンドウが画面左上に張り付くためです（KDE Plasma で実測）。デバッグ用に `MOZC_IBUS_CANDIDATE_WINDOW=mozc` で renderer を強制できます。
+
+## 更新の仕組み
+
+- **利用者側**：リポジトリを一度追加すれば、新しい版は通常の `dnf upgrade` / `apt upgrade` で入ります。
+- **配布側（自動）**：毎週月曜 18:00 UTC（火曜 03:00 JST）にワークフローが `koyasi777/mozkey` の最新リリースを確認し、新しいリリースがあれば自動でビルド＋公開（Release とリポジトリの差し替え）まで行います。新しいリリースがなければ何もしません。
+- **配布側（手動）**：任意の ref を今すぐ公開したい場合は、Actions からバージョンを指定して `publish=true` で実行してください。
+- Pages リポジトリに載るのは最新版のみです。過去の版は GitHub Releases に残ります。
 
 ## ビルドの仕組み
 
 GitHub Actions（`.github/workflows/build.yml`）が upstream の Linux CI と同じ手順でビルドします：
 
-1. `koyasi777/mozkey` を指定 ref（既定 `v1.2.0`）でチェックアウト
+1. `koyasi777/mozkey` を指定 ref（既定 `v1.2.0`）でチェックアウトし、`patches/` のパッチを適用
 2. PowerShell で日次辞書を生成（`tools/dictionary/prepare_daily_dictionary.ps1`）
 3. `bazelisk build package --config release_build` → `mozc.zip`
 4. Fedora コンテナで RPM 化（`packaging/rpm/ibus-mozkey.spec`）、Ubuntu で DEB 化（`packaging/deb/build-deb.sh`）

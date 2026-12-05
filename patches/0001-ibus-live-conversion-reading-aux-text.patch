@@ -1,0 +1,111 @@
+diff --git a/src/unix/ibus/BUILD.bazel b/src/unix/ibus/BUILD.bazel
+index 42eadeb..ce8d8bb 100644
+--- a/src/unix/ibus/BUILD.bazel
++++ b/src/unix/ibus/BUILD.bazel
+@@ -238,6 +238,7 @@ mozc_cc_library(
+         "//base:vlog",
+         "//base/container:flat_map",
+         "//client",
++        "//config:config_handler",
+         "//protocol:candidate_window_cc_proto",
+         "//protocol:commands_cc_proto",
+         "//protocol:config_cc_proto",
+diff --git a/src/unix/ibus/ibus_candidate_window_handler.cc b/src/unix/ibus/ibus_candidate_window_handler.cc
+index d872457..e10594f 100644
+--- a/src/unix/ibus/ibus_candidate_window_handler.cc
++++ b/src/unix/ibus/ibus_candidate_window_handler.cc
+@@ -29,11 +29,13 @@
+ 
+ #include "unix/ibus/ibus_candidate_window_handler.h"
+ 
++#include <chrono>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <string>
+ 
+ #include "absl/strings/str_format.h"
++#include "config/config_handler.h"
+ #include "protocol/candidate_window.pb.h"
+ #include "protocol/commands.pb.h"
+ #include "protocol/config.pb.h"
+@@ -73,6 +75,49 @@ std::string GetFooterText(const commands::CandidateWindow& candidate_window) {
+   }
+   return text;
+ }
++
++// Returns true when the user enables the live-conversion ruby (reading)
++// display in the shared Mozkey config. The config file is owned by
++// mozc_server / mozc_tool, so it is re-read at most once per second,
++// mirroring how the Qt renderer refreshes its appearance settings.
++bool IsLiveConversionRubyEnabled() {
++  static std::chrono::steady_clock::time_point last_reload;
++  const std::chrono::steady_clock::time_point now =
++      std::chrono::steady_clock::now();
++  if (now - last_reload >= std::chrono::seconds(1)) {
++    last_reload = now;
++    config::ConfigHandler::Reload();
++  }
++  const std::shared_ptr<const config::Config> shared_config =
++      config::ConfigHandler::GetSharedConfig();
++  return shared_config != nullptr &&
++         shared_config->show_live_conversion_ruby_window();
++}
++
++// Builds the reading (yomi) text of the current preedit, following the
++// same rules as the Windows/macOS ruby window: while live conversion is
++// active (or the reading is exposed before it starts), concatenate the
++// segment keys. Returns "" when there is nothing to show.
++std::string BuildReadingText(const commands::Output& output) {
++  if (!output.live_conversion() && !output.pre_live_conversion_reading()) {
++    return "";
++  }
++  if (!output.has_preedit()) {
++    return "";
++  }
++
++  const commands::Preedit& preedit = output.preedit();
++  std::string reading;
++  for (int i = 0; i < preedit.segment_size(); ++i) {
++    const commands::Preedit::Segment& segment = preedit.segment(i);
++    if (segment.has_key() && !segment.key().empty()) {
++      reading.append(segment.key());
++    } else {
++      reading.append(segment.value());
++    }
++  }
++  return reading;
++}
+ }  // namespace
+ 
+ void IBusCandidateWindowHandler::Update(IbusEngineWrapper* engine,
+@@ -156,10 +201,28 @@ bool IBusCandidateWindowHandler::UpdateAuxiliaryText(
+   }
+ 
+   const std::string footer_text = GetFooterText(output.candidate_window());
+-  if (footer_text.empty()) {
++
++  // MozkeyForLinux: the floating ruby window cannot be implemented on
++  // Wayland, where the compositor owns input-method popup placement.
++  // Instead, show the live-conversion reading in the auxiliary text area
++  // of the IBus candidate window, which the compositor positions at the
++  // caret on every desktop. The reading comes first; the footer (index
++  // and key hints) is kept after it.
++  std::string text;
++  if (IsLiveConversionRubyEnabled()) {
++    text = BuildReadingText(output);
++  }
++  if (!footer_text.empty()) {
++    if (!text.empty()) {
++      text += "   ";
++    }
++    text += footer_text;
++  }
++
++  if (text.empty()) {
+     engine->HideAuxiliaryText();
+   } else {
+-    engine->UpdateAuxiliaryText(footer_text);
++    engine->UpdateAuxiliaryText(text);
+   }
+   return true;
+ }
