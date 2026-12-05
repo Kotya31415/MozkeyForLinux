@@ -1,13 +1,13 @@
 Package: ibus-mozkey
-Version: 1.2.0-1
+Version: 1.2.0-3
 Architecture: amd64
 Maintainer: Kotaro Hiramatsu <https://github.com/Kotya31415>
 Depends: ibus (>= 1.5), libglib2.0-0t64 | libglib2.0-0, libqt6gui6t64 | libqt6gui6 (>= 6.4), libqt6widgets6t64 | libqt6widgets6 (>= 6.4)
-Filename: pool/ibus-mozkey_1.2.0-1_amd64.deb
-Size: 28648776
-MD5sum: 34e4d3a001b7eaaab8c412884b846195
-SHA1: 38186adfbcd3ce1c3eca00fdb304fd25be1e396f
-SHA256: 2c0896d2bd46a8bd181d42dc3f2ff8cfa9b2a95d8facba5f4626a82634400c50
+Filename: pool/ibus-mozkey_1.2.0-3_amd64.deb
+Size: 28574902
+MD5sum: 8464fa30f2d3fc5603e8d55a5cc9dbef
+SHA1: 370a2a4c983332caa07f4ab0bdc875ba774da4b8
+SHA256: e8310bb43f3cdd4cf7153a0ce12c98642d3168d1c8612544bb2b1160085d76e2
 Section: utils
 Priority: optional
 Homepage: https://github.com/koyasi777/mozkey
